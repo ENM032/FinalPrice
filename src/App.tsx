@@ -3,6 +3,7 @@ import { PLATFORMS_CONFIG } from './config/platforms';
 import { FINANCE_PRESETS } from './config/financePresets';
 import { calculateFinalPrice } from './services/calculationEngine';
 import { calculateFinance } from './services/financeEngine';
+import { calculatePropertyCosts } from './services/propertyEngine';
 import {
   loadFeeOverrides,
   saveFeeOverrides,
@@ -21,9 +22,12 @@ import { FinanceAssetSelector } from './components/Finance/FinanceAssetSelector'
 import { FinanceInputCard } from './components/Finance/FinanceInputCard';
 import { FinanceSummaryCard } from './components/Finance/FinanceSummaryCard';
 import { AmortizationScheduleModal } from './components/Finance/AmortizationScheduleModal';
+import { PropertyCalculatorCard } from './components/Property/PropertyCalculatorCard';
+import { PropertyReceiptBreakdown } from './components/Property/PropertyReceiptBreakdown';
 import { Footer } from './components/Footer';
 import type { PlatformConfig } from './types/platform';
 import type { FinanceAssetCategory, FinanceCalculationInput, FinancePresetConfig } from './types/finance';
+import type { PropertyCalculationInput } from './types/property';
 
 function createInitialFinanceInput(preset: FinancePresetConfig, initialPrice?: number): FinanceCalculationInput {
   const price = initialPrice ?? preset.defaultPrice;
@@ -79,6 +83,21 @@ export const App: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [isBudgetOpen, setIsBudgetOpen] = useState<boolean>(false);
 
+  // Property Purchase Calculator State
+  const [propertyInput, setPropertyInput] = useState<PropertyCalculationInput>(() => {
+    const urlParams = parseSharedUrlParams();
+    const initialPrice = urlParams.amount && urlParams.amount >= 100000 ? urlParams.amount : 1500000;
+    const initialDeposit = Math.round(initialPrice * 0.1);
+    return {
+      purchasePrice: initialPrice,
+      isPurchasedFromDeveloper: false,
+      isFinancedByBond: true,
+      depositAmount: initialDeposit,
+      bondAmount: Math.max(0, initialPrice - initialDeposit),
+      includeSundries: true,
+    };
+  });
+
   // Finance Calculator State
   const [financeCategory, setFinanceCategory] = useState<FinanceAssetCategory>('vehicle');
   const activeFinancePreset = useMemo(() => {
@@ -128,6 +147,14 @@ export const App: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleFinanceBond = (bondAmountToFinance: number) => {
+    const homePreset = FINANCE_PRESETS.find((p) => p.id === 'home') || FINANCE_PRESETS[1];
+    setFinanceCategory('home');
+    setFinanceInput(createInitialFinanceInput(homePreset, bondAmountToFinance));
+    setAppMode('finance');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const calculationResult = useMemo(() => {
     return calculateFinalPrice({
       platform: activePlatform,
@@ -138,21 +165,29 @@ export const App: React.FC = () => {
     });
   }, [activePlatform, baseAmount, secondaryAmounts, currentPlatformOverrides, disabledRuleIds]);
 
+  const propertyResult = useMemo(() => {
+    return calculatePropertyCosts(propertyInput);
+  }, [propertyInput]);
+
   const financeResult = useMemo(() => {
     return calculateFinance(financeInput);
   }, [financeInput]);
 
   useEffect(() => {
-    if (appMode !== 'platform_fees') return;
     try {
       const currentUrl = new URL(window.location.href);
-      currentUrl.searchParams.set('platform', platformId);
-      currentUrl.searchParams.set('amount', baseAmount.toString());
+      currentUrl.searchParams.set('mode', appMode);
+      if (appMode === 'platform_fees') {
+        currentUrl.searchParams.set('platform', platformId);
+        currentUrl.searchParams.set('amount', baseAmount.toString());
+      } else if (appMode === 'property') {
+        currentUrl.searchParams.set('amount', propertyInput.purchasePrice.toString());
+      }
       window.history.replaceState({}, '', currentUrl.toString());
     } catch {
       // Graceful fallback
     }
-  }, [appMode, platformId, baseAmount]);
+  }, [appMode, platformId, baseAmount, propertyInput.purchasePrice]);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between selection:bg-emerald-500 selection:text-white">
@@ -172,7 +207,7 @@ export const App: React.FC = () => {
         />
 
         <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-12 space-y-6 sm:space-y-8">
-          {appMode === 'platform_fees' ? (
+          {appMode === 'platform_fees' && (
             <PlatformFeesSection
               platforms={PLATFORMS_CONFIG}
               activePlatform={activePlatform}
@@ -190,7 +225,18 @@ export const App: React.FC = () => {
               }
               onFinanceAmount={handleFinanceAmount}
             />
-          ) : (
+          )}
+
+          {appMode === 'property' && (
+            <PropertyViewSection
+              propertyInput={propertyInput}
+              propertyResult={propertyResult}
+              onChangeProperty={(updated) => setPropertyInput((prev) => ({ ...prev, ...updated }))}
+              onFinanceBond={handleFinanceBond}
+            />
+          )}
+
+          {appMode === 'finance' && (
             <FinanceViewSection
               preset={activeFinancePreset}
               financeInput={financeInput}
@@ -307,6 +353,43 @@ const PlatformFeesSection: React.FC<PlatformFeesSectionProps> = ({
             result={calculationResult}
             onFinanceAmount={onFinanceAmount}
           />
+        </div>
+      </div>
+    </>
+  );
+};
+
+interface PropertyViewSectionProps {
+  propertyInput: PropertyCalculationInput;
+  propertyResult: ReturnType<typeof calculatePropertyCosts>;
+  onChangeProperty: (updated: Partial<PropertyCalculationInput>) => void;
+  onFinanceBond: (bondAmount: number) => void;
+}
+
+const PropertyViewSection: React.FC<PropertyViewSectionProps> = ({
+  propertyInput,
+  propertyResult,
+  onChangeProperty,
+  onFinanceBond,
+}) => {
+  return (
+    <>
+      <div className="text-center max-w-2xl mx-auto space-y-2">
+        <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+          Calculate Total <span className="text-emerald-400">Property Purchase Price</span>
+        </h1>
+        <p className="text-xs sm:text-sm text-slate-400">
+          Asking price + SARS Transfer Duty + conveyancing attorney fees + Deeds Office registry + bond registration.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-7">
+          <PropertyCalculatorCard input={propertyInput} onChange={onChangeProperty} />
+        </div>
+
+        <div className="lg:col-span-5 sticky top-20">
+          <PropertyReceiptBreakdown result={propertyResult} onFinanceBond={onFinanceBond} />
         </div>
       </div>
     </>

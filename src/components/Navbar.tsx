@@ -1,7 +1,7 @@
 import React from 'react';
-import { Calculator, Sliders, Target, RotateCcw, Landmark, Receipt } from 'lucide-react';
+import { Calculator, Sliders, Target, RotateCcw, Landmark, Receipt, Building2 } from 'lucide-react';
 
-export type AppMode = 'platform_fees' | 'finance';
+export type AppMode = 'platform_fees' | 'property' | 'finance';
 
 interface NavbarProps {
   appMode: AppMode;
@@ -39,10 +39,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Center / Navigation Mode Switcher */}
-        <div className="flex items-center p-1 bg-slate-950/80 border border-slate-800 rounded-xl">
+        <div className="flex items-center p-1 bg-slate-950/80 border border-slate-800 rounded-xl overflow-x-auto no-scrollbar">
           <button
             onClick={() => onToggleAppMode('platform_fees')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`flex items-center space-x-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
               appMode === 'platform_fees'
                 ? 'bg-slate-800 text-emerald-400 shadow-sm'
                 : 'text-slate-400 hover:text-slate-200'
@@ -52,8 +52,19 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span>Platform Fees</span>
           </button>
           <button
+            onClick={() => onToggleAppMode('property')}
+            className={`flex items-center space-x-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+              appMode === 'property'
+                ? 'bg-slate-800 text-emerald-400 shadow-sm'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Building2 className="w-3.5 h-3.5" />
+            <span>Property Cost</span>
+          </button>
+          <button
             onClick={() => onToggleAppMode('finance')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`flex items-center space-x-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
               appMode === 'finance'
                 ? 'bg-slate-800 text-teal-400 shadow-sm'
                 : 'text-slate-400 hover:text-slate-200'
@@ -64,7 +75,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
         </div>
 
-        {/* Right Tools (Only active in Platform Fees mode, or adjusted) */}
+        {/* Right Tools (Only active in Platform Fees mode) */}
         <div className="flex items-center space-x-2">
           {appMode === 'platform_fees' && hasCustomOverrides && (
             <button
