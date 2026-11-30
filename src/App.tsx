@@ -4,6 +4,7 @@ import { FINANCE_PRESETS } from './config/financePresets';
 import { calculateFinalPrice } from './services/calculationEngine';
 import { calculateFinance } from './services/financeEngine';
 import { calculatePropertyCosts } from './services/propertyEngine';
+import { calculateSalary } from './services/salaryEngine';
 import {
   loadFeeOverrides,
   saveFeeOverrides,
@@ -24,10 +25,13 @@ import { FinanceSummaryCard } from './components/Finance/FinanceSummaryCard';
 import { AmortizationScheduleModal } from './components/Finance/AmortizationScheduleModal';
 import { PropertyCalculatorCard } from './components/Property/PropertyCalculatorCard';
 import { PropertyReceiptBreakdown } from './components/Property/PropertyReceiptBreakdown';
+import { SalaryCalculatorCard } from './components/Salary/SalaryCalculatorCard';
+import { SalaryReceiptBreakdown } from './components/Salary/SalaryReceiptBreakdown';
 import { Footer } from './components/Footer';
 import type { PlatformConfig } from './types/platform';
 import type { FinanceAssetCategory, FinanceCalculationInput, FinancePresetConfig } from './types/finance';
 import type { PropertyCalculationInput } from './types/property';
+import type { SalaryCalculationInput } from './types/salary';
 
 function createInitialFinanceInput(preset: FinancePresetConfig, initialPrice?: number): FinanceCalculationInput {
   const price = initialPrice ?? preset.defaultPrice;
@@ -98,6 +102,24 @@ export const App: React.FC = () => {
     };
   });
 
+  // Salary Calculator State
+  const [salaryInput, setSalaryInput] = useState<SalaryCalculationInput>(() => {
+    const urlParams = parseSharedUrlParams();
+    const initialSalary = urlParams.amount && urlParams.mode === 'salary' ? urlParams.amount : 45000;
+    return {
+      period: 'monthly',
+      grossSalary: initialSalary,
+      ageCategory: 'under_65',
+      pensionFundContribution: 7.5,
+      isPensionPercentage: true,
+      hasMedicalAid: true,
+      medicalAidMembers: 1,
+      medicalAidContribution: 3200,
+      otherPreTaxDeductions: 0,
+      otherPostTaxDeductions: 0,
+    };
+  });
+
   // Finance Calculator State
   const [financeCategory, setFinanceCategory] = useState<FinanceAssetCategory>('vehicle');
   const activeFinancePreset = useMemo(() => {
@@ -155,6 +177,16 @@ export const App: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleFinanceFromSalary = (netMonthlySalary: number) => {
+    // Standard rule of thumb: ~30% of take-home pay for vehicle or home financing
+    const affordableVehiclePrice = Math.round(netMonthlySalary * 0.3 * 45); // approximate asset value
+    const vehiclePreset = FINANCE_PRESETS.find((p) => p.id === 'vehicle') || FINANCE_PRESETS[0];
+    setFinanceCategory('vehicle');
+    setFinanceInput(createInitialFinanceInput(vehiclePreset, affordableVehiclePrice));
+    setAppMode('finance');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const calculationResult = useMemo(() => {
     return calculateFinalPrice({
       platform: activePlatform,
@@ -169,6 +201,10 @@ export const App: React.FC = () => {
     return calculatePropertyCosts(propertyInput);
   }, [propertyInput]);
 
+  const salaryResult = useMemo(() => {
+    return calculateSalary(salaryInput);
+  }, [salaryInput]);
+
   const financeResult = useMemo(() => {
     return calculateFinance(financeInput);
   }, [financeInput]);
@@ -182,12 +218,14 @@ export const App: React.FC = () => {
         currentUrl.searchParams.set('amount', baseAmount.toString());
       } else if (appMode === 'property') {
         currentUrl.searchParams.set('amount', propertyInput.purchasePrice.toString());
+      } else if (appMode === 'salary') {
+        currentUrl.searchParams.set('amount', salaryInput.grossSalary.toString());
       }
       window.history.replaceState({}, '', currentUrl.toString());
     } catch {
       // Graceful fallback
     }
-  }, [appMode, platformId, baseAmount, propertyInput.purchasePrice]);
+  }, [appMode, platformId, baseAmount, propertyInput.purchasePrice, salaryInput.grossSalary]);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between selection:bg-emerald-500 selection:text-white">
@@ -233,6 +271,15 @@ export const App: React.FC = () => {
               propertyResult={propertyResult}
               onChangeProperty={(updated) => setPropertyInput((prev) => ({ ...prev, ...updated }))}
               onFinanceBond={handleFinanceBond}
+            />
+          )}
+
+          {appMode === 'salary' && (
+            <SalaryViewSection
+              salaryInput={salaryInput}
+              salaryResult={salaryResult}
+              onChangeSalary={(updated) => setSalaryInput((prev) => ({ ...prev, ...updated }))}
+              onFinanceFromSalary={handleFinanceFromSalary}
             />
           )}
 
@@ -390,6 +437,43 @@ const PropertyViewSection: React.FC<PropertyViewSectionProps> = ({
 
         <div className="lg:col-span-5 sticky top-20">
           <PropertyReceiptBreakdown result={propertyResult} onFinanceBond={onFinanceBond} />
+        </div>
+      </div>
+    </>
+  );
+};
+
+interface SalaryViewSectionProps {
+  salaryInput: SalaryCalculationInput;
+  salaryResult: ReturnType<typeof calculateSalary>;
+  onChangeSalary: (updated: Partial<SalaryCalculationInput>) => void;
+  onFinanceFromSalary: (netSalary: number) => void;
+}
+
+const SalaryViewSection: React.FC<SalaryViewSectionProps> = ({
+  salaryInput,
+  salaryResult,
+  onChangeSalary,
+  onFinanceFromSalary,
+}) => {
+  return (
+    <>
+      <div className="text-center max-w-2xl mx-auto space-y-2">
+        <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+          Calculate After-Tax <span className="text-emerald-400">Take-Home Salary</span>
+        </h1>
+        <p className="text-xs sm:text-sm text-slate-400">
+          SARS PAYE statutory income tax brackets + primary & senior rebates + UIF cap + pension tax savings + medical credits.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-7">
+          <SalaryCalculatorCard input={salaryInput} onChange={onChangeSalary} />
+        </div>
+
+        <div className="lg:col-span-5 sticky top-20">
+          <SalaryReceiptBreakdown result={salaryResult} onFinanceFromSalary={onFinanceFromSalary} />
         </div>
       </div>
     </>

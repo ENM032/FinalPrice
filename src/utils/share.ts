@@ -11,7 +11,7 @@ export function generateShareUrl(platformId: string, baseAmount: number): string
 export function parseSharedUrlParams(): {
   platformId?: string;
   amount?: number;
-  mode?: 'platform_fees' | 'property' | 'finance';
+  mode?: 'platform_fees' | 'property' | 'salary' | 'finance';
 } {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -24,6 +24,8 @@ export function parseSharedUrlParams(): {
         ? 'finance'
         : modeParam === 'property'
         ? 'property'
+        : modeParam === 'salary'
+        ? 'salary'
         : 'platform_fees';
     return { platformId, amount: amount && !Number.isNaN(amount) ? amount : undefined, mode };
   } catch {

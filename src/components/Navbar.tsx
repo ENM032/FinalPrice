@@ -1,7 +1,7 @@
 import React from 'react';
-import { Calculator, Sliders, Target, RotateCcw, Landmark, Receipt, Building2 } from 'lucide-react';
+import { Calculator, Sliders, Target, RotateCcw, Landmark, Receipt, Building2, Wallet } from 'lucide-react';
 
-export type AppMode = 'platform_fees' | 'property' | 'finance';
+export type AppMode = 'platform_fees' | 'property' | 'salary' | 'finance';
 
 interface NavbarProps {
   appMode: AppMode;
@@ -61,6 +61,17 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <Building2 className="w-3.5 h-3.5" />
             <span>Property Cost</span>
+          </button>
+          <button
+            onClick={() => onToggleAppMode('salary')}
+            className={`flex items-center space-x-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+              appMode === 'salary'
+                ? 'bg-slate-800 text-emerald-400 shadow-sm'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Wallet className="w-3.5 h-3.5" />
+            <span>Salary & Tax</span>
           </button>
           <button
             onClick={() => onToggleAppMode('finance')}

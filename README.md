@@ -1,8 +1,11 @@
 # FinalPrice
 
-A high-performance, mobile-first web app that deconstructs the actual total cost of purchases across auction houses, marketplaces, South African property acquisitions, and service platforms with zero hidden surprises, alongside an integrated finance calculator for vehicles, homes, and assets.
+A high-performance, mobile-first web app that deconstructs the actual total cost of purchases across auction houses, marketplaces, South African property acquisitions, and service platforms with zero hidden surprises, alongside after-tax salary calculators and an integrated finance calculator for vehicles, homes, and assets.
 
 ## Demonstration & Preview
+
+### Desktop View: South African After-Tax Salary Calculator (PAYE & Deductions)
+![South African Salary Calculator Desktop View](docs/screenshots/salary-desktop.png)
 
 ### Desktop View: South African Property Purchase Cost Calculator
 ![South African Property Purchase Calculator Desktop View](docs/screenshots/property-desktop.png)
@@ -20,7 +23,17 @@ A high-performance, mobile-first web app that deconstructs the actual total cost
 
 ## Supported Capabilities
 
-### 1. South African Property Purchase Cost Calculator
+### 1. South African After-Tax Salary Calculator
+- **Monthly & Annual Conversion**: Seamlessly toggle between monthly remuneration and annual Cost to Company (CTC) views with live increment chips.
+- **SARS PAYE Income Tax Brackets**: Full implementation of statutory South African individual income tax brackets (18%, 26%, 31%, 36%, 39%, 41%, and 45%).
+- **Primary, Secondary & Tertiary Rebates**: Automatically calculates age-based tax rebates (Under 65: R17,235; Age 65 to 74: R26,679; Age 75+: R29,824).
+- **Pension, Provident & RA Deductions (Section 11F)**: Pre-tax retirement contribution shield (capped at 27.5% of remuneration or R350,000/yr), highlighting monthly tax savings.
+- **Medical Scheme Fees Tax Credits (Section 6A)**: Tax credits directly deducted from PAYE (R364/month each for the taxpayer and first dependant, plus R246/month for additional dependants).
+- **Statutory UIF Deductions**: 1% employee contribution capped at R177.12 per month (R17,712 monthly remuneration ceiling).
+- **Effective vs. Marginal Tax Rates**: Displays both your blended effective tax rate and your top marginal bracket.
+- **Finance Synergy**: One-click action evaluates vehicle or bond affordability based on your net take-home salary.
+
+### 2. South African Property Purchase Cost Calculator
 - **Asking & Purchase Price**: Dynamic price input with fast increment buttons (+R50k, +R100k, +R250k, +R500k).
 - **SARS Transfer Duty**: Full implementation of statutory South African transfer duty tax brackets (R0 tax on properties up to R1,100,000, 3% up to R1.5125m, 6% up to R2.1175m, 8% up to R2.7225m, 11% up to R12.1m, and 13% thereafter).
 - **Developer Purchases**: One-click exemption toggle for new development purchases where VAT is inclusive and Transfer Duty is R0.
@@ -30,7 +43,7 @@ A high-performance, mobile-first web app that deconstructs the actual total cost
 - **Upfront Cash Required**: Accurately computes total cash needed out-of-pocket (Deposit + Transfer Fees + Bond Fees).
 - **Direct Bond Calculation**: One-click button sends the financed bond amount straight into the Home Loan Finance Calculator.
 
-### 2. Platform Fee & Purchase Breakdown
+### 3. Platform Fee & Purchase Breakdown
 - **Aucor Vehicle Auctions**: Calculates `(Bid Amount + 6% Buyer's Premium + R2,600 Documentation Fee) + 15% VAT`. Includes quick bid increments (+R1k, +R5k, +R10k, +R25k).
 - **Yaga Marketplace**: Calculates `6.5% Buyer Protection Fee + R19.90 Base Fee + Courier/Delivery Fee + Item Listing Price`. Includes shipping presets (Pudo, PAXI, Courier Guy, PostNet, Free Collection).
 - **Bob Shop (Bidorbuy)**: Calculates buyer guarantee and shipping options.
@@ -38,7 +51,7 @@ A high-performance, mobile-first web app that deconstructs the actual total cost
 - **Target Budget Solver (Reverse Calculator)**: Enter your maximum total budget (e.g. R100,000) and FinalPrice solves for the maximum winning bid you can place without exceeding your bank balance.
 - **Editable Fee Schedules**: Values are not hardcoded. Users can edit any fee rate or flat amount with instant persistence in `localStorage` and a 1-click restore to platform defaults.
 
-### 3. Finance Calculator (Homes, Vehicles, Items)
+### 4. Finance Calculator (Homes, Vehicles, Items)
 - **Vehicle Finance**: Preconfigured with standard 36, 48, 60, and 72-month terms, prime lending rate, NCA bank fees, and optional residual / balloon payment percentages (0%, 15%, 25%, 35%).
 - **Home Loan / Bond**: Calculates long-term mortgage amortizations over 10, 15, 20, 25, or 30 years with deposit percentages (0% to 20%) and statutory bank initiation fee caps.
 - **General Items & Asset Finance**: Short and medium-term financing for retail assets, electronics, and equipment.
