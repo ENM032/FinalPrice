@@ -208,10 +208,12 @@ export function calculatePropertyCosts(input: PropertyCalculationInput): Propert
     ? buildBondLineItems(bondAttorneyFee, bondDeedsOfficeFee, bondSundriesWithVat)
     : [];
 
-  const safeDeposit = Math.max(0, depositAmount ?? 0);
+  const safeDeposit = isFinancedByBond ? Math.max(0, depositAmount ?? 0) : purchasePrice;
   const totalFeesAndTaxes = totalTransferCost + totalBondCost;
   const totalPropertyOutflow = purchasePrice + totalFeesAndTaxes;
-  const upfrontCashRequired = safeDeposit + totalTransferCost + totalBondCost;
+  const upfrontCashRequired = isFinancedByBond
+    ? safeDeposit + totalFeesAndTaxes
+    : totalPropertyOutflow;
 
   return {
     purchasePrice,

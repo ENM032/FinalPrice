@@ -50,6 +50,20 @@ describe('Property Purchase Cost Engine (South Africa)', () => {
     expect(result.upfrontCashRequired).toBe(result.totalPropertyOutflow);
   });
 
+  it('correctly sets upfront cash to full purchase price + transfer fees when bond is toggled off even if deposit was smaller', () => {
+    const result = calculatePropertyCosts({
+      purchasePrice: 1500000,
+      isPurchasedFromDeveloper: false,
+      isFinancedByBond: false,
+      depositAmount: 150000,
+      bondAmount: 0,
+      includeSundries: true,
+    });
+
+    expect(result.upfrontCashRequired).toBe(result.purchasePrice + result.totalTransferCost);
+    expect(result.upfrontCashRequired).toBe(result.totalPropertyOutflow);
+  });
+
   it('computes total costs and upfront cash for a bond-financed purchase', () => {
     const result = calculatePropertyCosts({
       purchasePrice: 1500000,
