@@ -4,8 +4,8 @@ import { ShieldCheck, Zap, Sparkles } from 'lucide-react';
 export const Footer: React.FC = () => {
   return (
     <footer className="border-t border-slate-800/80 bg-slate-950/90 py-10 mt-16 text-slate-400">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs border-b border-slate-800/60 pb-8">
+      <div className="max-w-6xl 2xl:max-w-7xl 3xl:max-w-[1600px] mx-auto px-4 sm:px-6 3xl:px-8 space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs 2xl:text-sm border-b border-slate-800/60 pb-8">
           <div className="flex items-start space-x-3">
             <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 shrink-0">
               <Zap className="w-4 h-4" />

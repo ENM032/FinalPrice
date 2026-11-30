@@ -27,6 +27,7 @@ import { PropertyCalculatorCard } from './components/Property/PropertyCalculator
 import { PropertyReceiptBreakdown } from './components/Property/PropertyReceiptBreakdown';
 import { SalaryCalculatorCard } from './components/Salary/SalaryCalculatorCard';
 import { SalaryReceiptBreakdown } from './components/Salary/SalaryReceiptBreakdown';
+import { MobileStickyBar } from './components/MobileStickyBar';
 import { Footer } from './components/Footer';
 import type { PlatformConfig } from './types/platform';
 import type { FinanceAssetCategory, FinanceCalculationInput, FinancePresetConfig } from './types/finance';
@@ -178,8 +179,7 @@ export const App: React.FC = () => {
   };
 
   const handleFinanceFromSalary = (netMonthlySalary: number) => {
-    // Standard rule of thumb: ~30% of take-home pay for vehicle or home financing
-    const affordableVehiclePrice = Math.round(netMonthlySalary * 0.3 * 45); // approximate asset value
+    const affordableVehiclePrice = Math.round(netMonthlySalary * 0.3 * 45);
     const vehiclePreset = FINANCE_PRESETS.find((p) => p.id === 'vehicle') || FINANCE_PRESETS[0];
     setFinanceCategory('vehicle');
     setFinanceInput(createInitialFinanceInput(vehiclePreset, affordableVehiclePrice));
@@ -208,6 +208,29 @@ export const App: React.FC = () => {
   const financeResult = useMemo(() => {
     return calculateFinance(financeInput);
   }, [financeInput]);
+
+  const mobileStickyData = useMemo(() => {
+    if (appMode === 'platform_fees') {
+      return { label: 'Final Total Price', amount: calculationResult.totalFinalPrice };
+    }
+    if (appMode === 'property') {
+      return { label: 'Total Property Outflow', amount: propertyResult.totalPropertyOutflow };
+    }
+    if (appMode === 'salary') {
+      return { label: 'Net Take-Home Pay', amount: salaryResult.netSalaryMonthly, periodLabel: '/mo' };
+    }
+    return { label: 'Monthly Installment', amount: financeResult.totalMonthlyPayment, periodLabel: '/mo' };
+  }, [
+    appMode,
+    calculationResult.totalFinalPrice,
+    propertyResult.totalPropertyOutflow,
+    salaryResult.netSalaryMonthly,
+    financeResult.totalMonthlyPayment,
+  ]);
+
+  const handleScrollToReceipt = () => {
+    document.getElementById('receipt-section')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   useEffect(() => {
     try {
@@ -244,7 +267,7 @@ export const App: React.FC = () => {
           }}
         />
 
-        <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-12 space-y-6 sm:space-y-8">
+        <main className="max-w-6xl 2xl:max-w-7xl 3xl:max-w-[1600px] mx-auto px-3 sm:px-6 3xl:px-8 pt-4 sm:pt-8 pb-24 lg:pb-12 space-y-5 sm:space-y-8 2xl:space-y-10">
           {appMode === 'platform_fees' && (
             <PlatformFeesSection
               platforms={PLATFORMS_CONFIG}
@@ -297,6 +320,14 @@ export const App: React.FC = () => {
       </div>
 
       <Footer />
+
+      {/* Mobile Sticky Bottom Summary Bar */}
+      <MobileStickyBar
+        label={mobileStickyData.label}
+        amount={mobileStickyData.amount}
+        periodLabel={mobileStickyData.periodLabel}
+        onScrollToReceipt={handleScrollToReceipt}
+      />
 
       {/* Slide-over / Modals */}
       <RateCustomizerModal
@@ -366,11 +397,11 @@ const PlatformFeesSection: React.FC<PlatformFeesSectionProps> = ({
 }) => {
   return (
     <>
-      <div className="text-center max-w-2xl mx-auto space-y-2">
-        <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+      <div className="text-center max-w-2xl 2xl:max-w-3xl mx-auto space-y-2">
+        <h1 className="text-xl sm:text-3xl md:text-4xl 2xl:text-5xl font-extrabold tracking-tight text-white">
           Calculate the <span className="text-emerald-400">Actual Price</span> You Pay
         </h1>
-        <p className="text-xs sm:text-sm text-slate-400">
+        <p className="text-xs sm:text-sm 2xl:text-base text-slate-400">
           Deconstruct buyer premiums, documentation charges, delivery logistics, and compound VAT with full transparency.
         </p>
       </div>
@@ -381,7 +412,7 @@ const PlatformFeesSection: React.FC<PlatformFeesSectionProps> = ({
         onSelectPlatform={onPlatformChange}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 2xl:gap-8 items-start">
         <div className="lg:col-span-7">
           <CalculatorInputCard
             platform={activePlatform}
@@ -394,7 +425,7 @@ const PlatformFeesSection: React.FC<PlatformFeesSectionProps> = ({
           />
         </div>
 
-        <div className="lg:col-span-5 sticky top-20">
+        <div id="receipt-section" className="lg:col-span-5 sticky top-20 scroll-mt-24">
           <ReceiptBreakdown
             platform={activePlatform}
             result={calculationResult}
@@ -421,21 +452,21 @@ const PropertyViewSection: React.FC<PropertyViewSectionProps> = ({
 }) => {
   return (
     <>
-      <div className="text-center max-w-2xl mx-auto space-y-2">
-        <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+      <div className="text-center max-w-2xl 2xl:max-w-3xl mx-auto space-y-2">
+        <h1 className="text-xl sm:text-3xl md:text-4xl 2xl:text-5xl font-extrabold tracking-tight text-white">
           Calculate Total <span className="text-emerald-400">Property Purchase Price</span>
         </h1>
-        <p className="text-xs sm:text-sm text-slate-400">
+        <p className="text-xs sm:text-sm 2xl:text-base text-slate-400">
           Asking price + SARS Transfer Duty + conveyancing attorney fees + Deeds Office registry + bond registration.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 2xl:gap-8 items-start">
         <div className="lg:col-span-7">
           <PropertyCalculatorCard input={propertyInput} onChange={onChangeProperty} />
         </div>
 
-        <div className="lg:col-span-5 sticky top-20">
+        <div id="receipt-section" className="lg:col-span-5 sticky top-20 scroll-mt-24">
           <PropertyReceiptBreakdown result={propertyResult} onFinanceBond={onFinanceBond} />
         </div>
       </div>
@@ -458,21 +489,21 @@ const SalaryViewSection: React.FC<SalaryViewSectionProps> = ({
 }) => {
   return (
     <>
-      <div className="text-center max-w-2xl mx-auto space-y-2">
-        <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+      <div className="text-center max-w-2xl 2xl:max-w-3xl mx-auto space-y-2">
+        <h1 className="text-xl sm:text-3xl md:text-4xl 2xl:text-5xl font-extrabold tracking-tight text-white">
           Calculate After-Tax <span className="text-emerald-400">Take-Home Salary</span>
         </h1>
-        <p className="text-xs sm:text-sm text-slate-400">
+        <p className="text-xs sm:text-sm 2xl:text-base text-slate-400">
           SARS PAYE statutory income tax brackets + primary & senior rebates + UIF cap + pension tax savings + medical credits.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 2xl:gap-8 items-start">
         <div className="lg:col-span-7">
           <SalaryCalculatorCard input={salaryInput} onChange={onChangeSalary} />
         </div>
 
-        <div className="lg:col-span-5 sticky top-20">
+        <div id="receipt-section" className="lg:col-span-5 sticky top-20 scroll-mt-24">
           <SalaryReceiptBreakdown result={salaryResult} onFinanceFromSalary={onFinanceFromSalary} />
         </div>
       </div>
@@ -499,23 +530,23 @@ const FinanceViewSection: React.FC<FinanceViewSectionProps> = ({
 }) => {
   return (
     <>
-      <div className="text-center max-w-2xl mx-auto space-y-2">
-        <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+      <div className="text-center max-w-2xl 2xl:max-w-3xl mx-auto space-y-2">
+        <h1 className="text-xl sm:text-3xl md:text-4xl 2xl:text-5xl font-extrabold tracking-tight text-white">
           Calculate Monthly <span className="text-teal-400">Finance Installments</span>
         </h1>
-        <p className="text-xs sm:text-sm text-slate-400">
+        <p className="text-xs sm:text-sm 2xl:text-base text-slate-400">
           Accurate monthly repayments, deposits, interest rates, NCA bank fees, and optional residual balloons.
         </p>
       </div>
 
       <FinanceAssetSelector activeCategory={preset.id} onSelectCategory={onSelectCategory} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 2xl:gap-8 items-start">
         <div className="lg:col-span-7">
           <FinanceInputCard preset={preset} input={financeInput} onChange={onInputChange} />
         </div>
 
-        <div className="lg:col-span-5 sticky top-20">
+        <div id="receipt-section" className="lg:col-span-5 sticky top-20 scroll-mt-24">
           <FinanceSummaryCard
             preset={preset}
             result={financeResult}

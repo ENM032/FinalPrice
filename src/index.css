@@ -3,6 +3,9 @@
 @theme {
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --breakpoint-xs: 380px;
+  --breakpoint-3xl: 1920px;
+  --breakpoint-4k: 2560px;
 }
 
 :root {
@@ -14,9 +17,30 @@ body {
   background-color: #090d16;
   color: #f1f5f9;
   min-height: 100vh;
+  overflow-x: hidden;
 }
 
 /* Tabular numbers for price alignment */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* TV & Remote control focus rings */
+:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+}
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Hide scrollbars for clean horizontal tab carousels while keeping scrollability */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

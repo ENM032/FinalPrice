@@ -11,13 +11,13 @@ interface PlatformSelectorProps {
 function renderPlatformIcon(iconName: string): React.ReactNode {
   switch (iconName) {
     case 'Car':
-      return <Car className="w-4 h-4 sm:w-5 sm:h-5" />;
+      return <Car className="w-4 h-4 sm:w-5 sm:h-5 2xl:w-6 2xl:h-6" />;
     case 'ShoppingBag':
-      return <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />;
+      return <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 2xl:w-6 2xl:h-6" />;
     case 'Store':
-      return <Store className="w-4 h-4 sm:w-5 sm:h-5" />;
+      return <Store className="w-4 h-4 sm:w-5 sm:h-5 2xl:w-6 2xl:h-6" />;
     default:
-      return <SlidersHorizontal className="w-4 h-4 sm:w-5 sm:h-5" />;
+      return <SlidersHorizontal className="w-4 h-4 sm:w-5 sm:h-5 2xl:w-6 2xl:h-6" />;
   }
 }
 
@@ -28,14 +28,14 @@ export const PlatformSelector: React.FC<PlatformSelectorProps> = ({
 }) => {
   return (
     <div className="w-full overflow-x-auto no-scrollbar py-2">
-      <div className="flex items-center space-x-2 sm:space-x-3 min-w-max p-1 bg-slate-900/60 rounded-2xl border border-slate-800">
+      <div className="flex items-center space-x-2 sm:space-x-3 2xl:space-x-4 min-w-max p-1 bg-slate-900/60 rounded-2xl border border-slate-800">
         {platforms.map((platform) => {
           const isActive = platform.id === activePlatformId;
           return (
             <button
               key={platform.id}
               onClick={() => onSelectPlatform(platform.id)}
-              className={`flex items-center space-x-2.5 px-3.5 sm:px-5 py-2.5 rounded-xl font-medium text-xs sm:text-sm transition-all cursor-pointer ${
+              className={`flex items-center space-x-2.5 px-3.5 sm:px-5 2xl:px-6 py-2.5 2xl:py-3.5 rounded-xl 2xl:rounded-2xl font-medium text-xs sm:text-sm 2xl:text-base min-h-[44px] transition-all cursor-pointer ${
                 isActive
                   ? 'bg-emerald-500 text-slate-950 font-bold shadow-lg shadow-emerald-500/20'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
