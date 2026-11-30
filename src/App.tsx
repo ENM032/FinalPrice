@@ -13,6 +13,8 @@ import {
   saveActivePlatformId,
 } from './utils/storage';
 import { parseSharedUrlParams } from './utils/share';
+import { formatCurrency } from './utils/currency';
+import { useCalculationHistory } from './hooks/useCalculationHistory';
 import { Navbar, type AppMode } from './components/Navbar';
 import { PlatformSelector } from './components/PlatformSelector';
 import { CalculatorInputCard } from './components/CalculatorInputCard';
@@ -27,12 +29,14 @@ import { PropertyCalculatorCard } from './components/Property/PropertyCalculator
 import { PropertyReceiptBreakdown } from './components/Property/PropertyReceiptBreakdown';
 import { SalaryCalculatorCard } from './components/Salary/SalaryCalculatorCard';
 import { SalaryReceiptBreakdown } from './components/Salary/SalaryReceiptBreakdown';
+import { HistoryDrawer } from './components/History/HistoryDrawer';
 import { MobileStickyBar } from './components/MobileStickyBar';
 import { Footer } from './components/Footer';
 import type { PlatformConfig } from './types/platform';
 import type { FinanceAssetCategory, FinanceCalculationInput, FinancePresetConfig } from './types/finance';
 import type { PropertyCalculationInput } from './types/property';
 import type { SalaryCalculationInput } from './types/salary';
+import type { CalculationHistoryItem } from './types/history';
 
 function createInitialFinanceInput(preset: FinancePresetConfig, initialPrice?: number): FinanceCalculationInput {
   const price = initialPrice ?? preset.defaultPrice;
@@ -53,6 +57,21 @@ export const App: React.FC = () => {
     const urlParams = parseSharedUrlParams();
     return urlParams.mode || 'platform_fees';
   });
+
+  // History Hook
+  const {
+    historyItems,
+    loading: historyLoading,
+    filter: historyFilter,
+    setFilter: setHistoryFilter,
+    saveCalculation,
+    toggleFavorite,
+    removeItem,
+    removeAll,
+    exportDatabase,
+    importDatabase,
+  } = useCalculationHistory();
+  const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState<boolean>(false);
 
   // Platform Fees State
   const [platformId, setPlatformId] = useState<string>(() => {
@@ -209,6 +228,101 @@ export const App: React.FC = () => {
     return calculateFinance(financeInput);
   }, [financeInput]);
 
+  // Save to SQLite Handlers
+  const handleSavePlatformCalc = () => {
+    saveCalculation({
+      mode: 'platform_fees',
+      subCategory: activePlatform.name,
+      title: `${activePlatform.name} - ${formatCurrency(calculationResult.totalFinalPrice, activePlatform.currencySymbol)}`,
+      primaryAmount: calculationResult.totalFinalPrice,
+      currency: activePlatform.currencySymbol,
+      inputs: { platformId, baseAmount, secondaryAmounts, disabledRuleIds },
+      results: { totalFinalPrice: calculationResult.totalFinalPrice, effectiveFeePercentage: calculationResult.effectiveFeePercentage },
+      notes: `Base: ${formatCurrency(calculationResult.baseAmount, activePlatform.currencySymbol)}, Total markup: +${calculationResult.effectiveFeePercentage.toFixed(1)}%`,
+    });
+  };
+
+  const handleSavePropertyCalc = () => {
+    saveCalculation({
+      mode: 'property',
+      subCategory: 'Property Purchase',
+      title: `Property - ${formatCurrency(propertyResult.purchasePrice)}`,
+      primaryAmount: propertyResult.totalPropertyOutflow,
+      currency: 'ZAR',
+      inputs: propertyInput,
+      results: { totalPropertyOutflow: propertyResult.totalPropertyOutflow, upfrontCashRequired: propertyResult.upfrontCashRequired, transferDuty: propertyResult.transferDuty },
+      notes: `Upfront cash: ${formatCurrency(propertyResult.upfrontCashRequired)}, Transfer duty: ${formatCurrency(propertyResult.transferDuty)}`,
+    });
+  };
+
+  const handleSaveSalaryCalc = () => {
+    saveCalculation({
+      mode: 'salary',
+      subCategory: 'Salary & Tax',
+      title: `Take-Home - Gross ${formatCurrency(salaryInput.grossSalary)}`,
+      primaryAmount: salaryResult.netSalaryMonthly,
+      currency: 'ZAR',
+      inputs: salaryInput,
+      results: { netSalaryMonthly: salaryResult.netSalaryMonthly, netSalaryAnnual: salaryResult.netSalaryAnnual, totalDeductionsMonthly: salaryResult.totalDeductionsMonthly },
+      notes: `PAYE: ${formatCurrency(salaryResult.payeTaxMonthly)}/mo, Effective tax: ${salaryResult.effectiveTaxRate.toFixed(1)}%`,
+    });
+  };
+
+  const handleSaveFinanceCalc = () => {
+    saveCalculation({
+      mode: 'finance',
+      subCategory: activeFinancePreset.name,
+      title: `${activeFinancePreset.name} - ${formatCurrency(financeResult.totalMonthlyPayment)}/mo`,
+      primaryAmount: financeResult.totalMonthlyPayment,
+      currency: 'ZAR',
+      inputs: { financeCategory, financeInput },
+      results: { totalMonthlyPayment: financeResult.totalMonthlyPayment, totalOverallOutflow: financeResult.totalOverallOutflow, totalInterestPaid: financeResult.totalInterestPaid },
+      notes: `${financeInput.loanTermMonths}mo @ ${financeInput.annualInterestRate}%, Deposit: ${formatCurrency(financeInput.depositAmount)}`,
+    });
+  };
+
+  const restorePlatformState = (inputs: Record<string, unknown>) => {
+    if (typeof inputs.platformId === 'string') setPlatformId(inputs.platformId);
+    if (typeof inputs.baseAmount === 'number') setBaseAmount(inputs.baseAmount);
+    if (inputs.secondaryAmounts && typeof inputs.secondaryAmounts === 'object') {
+      setSecondaryAmounts(inputs.secondaryAmounts as Record<string, number>);
+    }
+    if (Array.isArray(inputs.disabledRuleIds)) {
+      setDisabledRuleIds(inputs.disabledRuleIds as string[]);
+    }
+    setAppMode('platform_fees');
+  };
+
+  const restoreFinanceState = (inputs: Record<string, unknown>) => {
+    if (typeof inputs.financeCategory === 'string') {
+      setFinanceCategory(inputs.financeCategory as FinanceAssetCategory);
+    }
+    if (inputs.financeInput && typeof inputs.financeInput === 'object') {
+      setFinanceInput(inputs.financeInput as FinanceCalculationInput);
+    }
+    setAppMode('finance');
+  };
+
+  const handleRestoreCalculation = (item: CalculationHistoryItem) => {
+    try {
+      const inputs = JSON.parse(item.inputsJson);
+      if (item.mode === 'platform_fees') {
+        restorePlatformState(inputs);
+      } else if (item.mode === 'property') {
+        setPropertyInput(inputs);
+        setAppMode('property');
+      } else if (item.mode === 'salary') {
+        setSalaryInput(inputs);
+        setAppMode('salary');
+      } else if (item.mode === 'finance') {
+        restoreFinanceState(inputs);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      // Graceful fallback if JSON was corrupted
+    }
+  };
+
   const mobileStickyData = useMemo(() => {
     if (appMode === 'platform_fees') {
       return { label: 'Final Total Price', amount: calculationResult.totalFinalPrice };
@@ -259,6 +373,7 @@ export const App: React.FC = () => {
           onToggleAppMode={setAppMode}
           onOpenSettings={() => setIsSettingsOpen(true)}
           onOpenTargetBudget={() => setIsBudgetOpen(true)}
+          onOpenHistory={() => setIsHistoryDrawerOpen(true)}
           onResetRates={() => {
             clearPlatformFeeOverrides(activePlatform.id);
             const updated = { ...allOverrides };
@@ -285,6 +400,7 @@ export const App: React.FC = () => {
                 )
               }
               onFinanceAmount={handleFinanceAmount}
+              onSaveToHistory={handleSavePlatformCalc}
             />
           )}
 
@@ -294,6 +410,7 @@ export const App: React.FC = () => {
               propertyResult={propertyResult}
               onChangeProperty={(updated) => setPropertyInput((prev) => ({ ...prev, ...updated }))}
               onFinanceBond={handleFinanceBond}
+              onSaveToHistory={handleSavePropertyCalc}
             />
           )}
 
@@ -303,6 +420,7 @@ export const App: React.FC = () => {
               salaryResult={salaryResult}
               onChangeSalary={(updated) => setSalaryInput((prev) => ({ ...prev, ...updated }))}
               onFinanceFromSalary={handleFinanceFromSalary}
+              onSaveToHistory={handleSaveSalaryCalc}
             />
           )}
 
@@ -314,6 +432,7 @@ export const App: React.FC = () => {
               onSelectCategory={handleFinanceCategoryChange}
               onInputChange={(updated) => setFinanceInput((prev) => ({ ...prev, ...updated }))}
               onOpenSchedule={() => setIsScheduleOpen(true)}
+              onSaveToHistory={handleSaveFinanceCalc}
             />
           )}
         </main>
@@ -364,6 +483,21 @@ export const App: React.FC = () => {
         schedule={financeResult.yearlySchedule}
         onClose={() => setIsScheduleOpen(false)}
       />
+
+      <HistoryDrawer
+        isOpen={isHistoryDrawerOpen}
+        historyItems={historyItems}
+        loading={historyLoading}
+        filter={historyFilter}
+        onClose={() => setIsHistoryDrawerOpen(false)}
+        onFilterChange={setHistoryFilter}
+        onToggleFavorite={toggleFavorite}
+        onDeleteItem={removeItem}
+        onClearAll={removeAll}
+        onExport={exportDatabase}
+        onImport={importDatabase}
+        onRestoreCalculation={handleRestoreCalculation}
+      />
     </div>
   );
 };
@@ -380,6 +514,7 @@ interface PlatformFeesSectionProps {
   onSecondaryAmountChange: (key: string, val: number) => void;
   onToggleRule: (ruleId: string) => void;
   onFinanceAmount: (amount: number) => void;
+  onSaveToHistory: () => void;
 }
 
 const PlatformFeesSection: React.FC<PlatformFeesSectionProps> = ({
@@ -394,6 +529,7 @@ const PlatformFeesSection: React.FC<PlatformFeesSectionProps> = ({
   onSecondaryAmountChange,
   onToggleRule,
   onFinanceAmount,
+  onSaveToHistory,
 }) => {
   return (
     <>
@@ -430,6 +566,7 @@ const PlatformFeesSection: React.FC<PlatformFeesSectionProps> = ({
             platform={activePlatform}
             result={calculationResult}
             onFinanceAmount={onFinanceAmount}
+            onSaveToHistory={onSaveToHistory}
           />
         </div>
       </div>
@@ -442,6 +579,7 @@ interface PropertyViewSectionProps {
   propertyResult: ReturnType<typeof calculatePropertyCosts>;
   onChangeProperty: (updated: Partial<PropertyCalculationInput>) => void;
   onFinanceBond: (bondAmount: number) => void;
+  onSaveToHistory: () => void;
 }
 
 const PropertyViewSection: React.FC<PropertyViewSectionProps> = ({
@@ -449,6 +587,7 @@ const PropertyViewSection: React.FC<PropertyViewSectionProps> = ({
   propertyResult,
   onChangeProperty,
   onFinanceBond,
+  onSaveToHistory,
 }) => {
   return (
     <>
@@ -467,7 +606,11 @@ const PropertyViewSection: React.FC<PropertyViewSectionProps> = ({
         </div>
 
         <div id="receipt-section" className="lg:col-span-5 sticky top-20 scroll-mt-24">
-          <PropertyReceiptBreakdown result={propertyResult} onFinanceBond={onFinanceBond} />
+          <PropertyReceiptBreakdown
+            result={propertyResult}
+            onFinanceBond={onFinanceBond}
+            onSaveToHistory={onSaveToHistory}
+          />
         </div>
       </div>
     </>
@@ -479,6 +622,7 @@ interface SalaryViewSectionProps {
   salaryResult: ReturnType<typeof calculateSalary>;
   onChangeSalary: (updated: Partial<SalaryCalculationInput>) => void;
   onFinanceFromSalary: (netSalary: number) => void;
+  onSaveToHistory: () => void;
 }
 
 const SalaryViewSection: React.FC<SalaryViewSectionProps> = ({
@@ -486,6 +630,7 @@ const SalaryViewSection: React.FC<SalaryViewSectionProps> = ({
   salaryResult,
   onChangeSalary,
   onFinanceFromSalary,
+  onSaveToHistory,
 }) => {
   return (
     <>
@@ -504,7 +649,11 @@ const SalaryViewSection: React.FC<SalaryViewSectionProps> = ({
         </div>
 
         <div id="receipt-section" className="lg:col-span-5 sticky top-20 scroll-mt-24">
-          <SalaryReceiptBreakdown result={salaryResult} onFinanceFromSalary={onFinanceFromSalary} />
+          <SalaryReceiptBreakdown
+            result={salaryResult}
+            onFinanceFromSalary={onFinanceFromSalary}
+            onSaveToHistory={onSaveToHistory}
+          />
         </div>
       </div>
     </>
@@ -518,6 +667,7 @@ interface FinanceViewSectionProps {
   onSelectCategory: (cat: FinanceAssetCategory) => void;
   onInputChange: (updated: Partial<FinanceCalculationInput>) => void;
   onOpenSchedule: () => void;
+  onSaveToHistory: () => void;
 }
 
 const FinanceViewSection: React.FC<FinanceViewSectionProps> = ({
@@ -527,6 +677,7 @@ const FinanceViewSection: React.FC<FinanceViewSectionProps> = ({
   onSelectCategory,
   onInputChange,
   onOpenSchedule,
+  onSaveToHistory,
 }) => {
   return (
     <>
@@ -551,6 +702,7 @@ const FinanceViewSection: React.FC<FinanceViewSectionProps> = ({
             preset={preset}
             result={financeResult}
             onOpenSchedule={onOpenSchedule}
+            onSaveToHistory={onSaveToHistory}
           />
         </div>
       </div>

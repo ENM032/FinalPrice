@@ -2,18 +2,21 @@ import React, { useState } from 'react';
 import { Copy, Check, Share2, AlertCircle, Landmark } from 'lucide-react';
 import { formatCurrency, formatPercentage } from '../utils/currency';
 import { formatBreakdownText, generateShareUrl, copyTextToClipboard } from '../utils/share';
+import { SaveCalculationButton } from './History/SaveCalculationButton';
 import type { CalculationResult, LineItemBreakdown, PlatformConfig } from '../types/platform';
 
 interface ReceiptBreakdownProps {
   platform: PlatformConfig;
   result: CalculationResult;
   onFinanceAmount?: (amount: number) => void;
+  onSaveToHistory?: () => void;
 }
 
 export const ReceiptBreakdown: React.FC<ReceiptBreakdownProps> = ({
   platform,
   result,
   onFinanceAmount,
+  onSaveToHistory,
 }) => {
   const [copiedBreakdown, setCopiedBreakdown] = useState(false);
   const [copiedShareUrl, setCopiedShareUrl] = useState(false);
@@ -93,21 +96,25 @@ export const ReceiptBreakdown: React.FC<ReceiptBreakdownProps> = ({
           </button>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className={`grid ${onSaveToHistory ? 'grid-cols-3' : 'grid-cols-2'} gap-2 sm:gap-3`}>
+          {onSaveToHistory && (
+            <SaveCalculationButton onSave={onSaveToHistory} label="Save" />
+          )}
+
           <button
             onClick={handleCopyBreakdown}
-            className="flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700/80 text-xs sm:text-sm font-semibold text-white border border-slate-700 transition-all cursor-pointer"
+            className="flex items-center justify-center space-x-2 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700/80 text-xs sm:text-sm font-semibold text-white border border-slate-700 transition-all cursor-pointer"
           >
             {copiedBreakdown ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-            <span>{copiedBreakdown ? 'Copied Receipt' : 'Copy Breakdown'}</span>
+            <span>{copiedBreakdown ? 'Copied' : 'Copy'}</span>
           </button>
 
           <button
             onClick={handleCopyShareUrl}
-            className="flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700/80 text-xs sm:text-sm font-semibold text-white border border-slate-700 transition-all cursor-pointer"
+            className="flex items-center justify-center space-x-2 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700/80 text-xs sm:text-sm font-semibold text-white border border-slate-700 transition-all cursor-pointer"
           >
             {copiedShareUrl ? <Check className="w-4 h-4 text-emerald-400" /> : <Share2 className="w-4 h-4" />}
-            <span>{copiedShareUrl ? 'Link Copied' : 'Share Link'}</span>
+            <span>{copiedShareUrl ? 'Copied' : 'Share'}</span>
           </button>
         </div>
 

@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { Copy, Check, Table, HelpCircle } from 'lucide-react';
 import { formatCurrency } from '../../utils/currency';
 import { copyTextToClipboard } from '../../utils/share';
+import { SaveCalculationButton } from '../History/SaveCalculationButton';
 import type { FinanceCalculationResult, FinancePresetConfig } from '../../types/finance';
 
 interface FinanceSummaryCardProps {
   preset: FinancePresetConfig;
   result: FinanceCalculationResult;
   onOpenSchedule: () => void;
+  onSaveToHistory?: () => void;
 }
 
 function formatFinanceQuoteText(
@@ -41,6 +43,7 @@ export const FinanceSummaryCard: React.FC<FinanceSummaryCardProps> = ({
   preset,
   result,
   onOpenSchedule,
+  onSaveToHistory,
 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -97,7 +100,11 @@ export const FinanceSummaryCard: React.FC<FinanceSummaryCardProps> = ({
 
       {/* Action Buttons */}
       <div className="space-y-4 pt-4 border-t border-slate-800">
-        <div className="grid grid-cols-2 gap-3">
+        <div className={`grid ${onSaveToHistory ? 'grid-cols-3' : 'grid-cols-2'} gap-2 sm:gap-3`}>
+          {onSaveToHistory && (
+            <SaveCalculationButton onSave={onSaveToHistory} label="Save" />
+          )}
+
           <button
             onClick={onOpenSchedule}
             className="flex items-center justify-center space-x-2 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700/80 text-xs sm:text-sm font-semibold text-white border border-slate-700 transition-all cursor-pointer"
@@ -111,7 +118,7 @@ export const FinanceSummaryCard: React.FC<FinanceSummaryCardProps> = ({
             className="flex items-center justify-center space-x-2 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700/80 text-xs sm:text-sm font-semibold text-white border border-slate-700 transition-all cursor-pointer"
           >
             {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-            <span>{copied ? 'Copied' : 'Copy Quote'}</span>
+            <span>{copied ? 'Copied' : 'Copy'}</span>
           </button>
         </div>
 

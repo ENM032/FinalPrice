@@ -77,9 +77,18 @@ Optimized for one-handed thumb ergonomics with a sticky bottom summary bar, touc
 - **Annual Amortization Schedule**: Full yearly principal vs interest repayment breakdown table.
 - **Seamless Flow**: Direct "Finance this Total" action in the fee receipt sends the calculated final price directly into the finance calculator.
 
+### 6. SQLite Calculation History (Local & Secure)
+- **Client-Side SQLite Engine**: Powered by sql.js (SQLite compiled to WebAssembly) running directly in the browser with persistent IndexedDB storage.
+- **Save to History**: One-click "Save to History" action on any calculation receipt across Platform Fees, Property Purchase, Salary & PAYE, and Finance Loan modules.
+- **Parameterized SQL Security**: Every SQL query uses prepared statements with parameterized bindings to guarantee safety and integrity.
+- **Search & Filter**: Fast real-time querying across titles, categories, and notes, with filter pills for each calculator mode and starred favorites.
+- **Instant Restore**: "Load into Calculator" button automatically restores past calculations and all input parameters.
+- **Full Data Portability**: Export and import your complete SQLite database file (.db / .sqlite) to backup or transfer records between devices with 100% privacy and zero server dependencies.
+
 ## Tech Stack & Architecture
 
 - **Framework**: [React 19](https://react.dev/) + [Vite](https://vite.dev/) + [TypeScript](https://www.typescriptlang.org/)
+- **Database**: [sql.js](https://sql.js.org/) (SQLite WebAssembly) + IndexedDB persistence
 - **Styling**: [Tailwind CSS v4](https://tailwindcss.com/) with [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) & [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono)
 - **Icons**: [Lucide React](https://lucide.dev/)
 - **Testing**: [Vitest](https://vitest.dev/)
